@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix - Happy Anniversary</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #141414;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        /* Navigation / Logo */
+        header {
+            padding: 20px 40px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+        .logo {
+            color: #E50914;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* --- SCREEN 0: INTERACTIVE VERIFICATION QUIZ --- */
+        #quiz-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #000;
+            position: relative;
+            z-index: 300;
+            padding: 20px;
+        }
+        .quiz-card {
+            background-color: #181818;
+            border: 2px solid #333;
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            transition: transform 0.1s ease;
+        }
+        .quiz-header {
+            color: #E50914;
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .quiz-subtitle {
+            color: #aaa;
+            font-size: 1rem;
+            margin-bottom: 30px;
+        }
+        #question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn-option {
+            background-color: #222;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 14px;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .btn-option:hover {
+            background-color: #333;
+            border-color: #E50914;
+        }
+        .quiz-error {
+            color: #E50914;
+            margin-top: 20px;
+            font-weight: bold;
+            min-height: 20px;
+        }
+        /* Shake animation for wrong answers */
+        .shake {
+            animation: shake 0.4s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        /* --- SCREEN 0.5: INTRO VIDEO --- */
+        #intro-screen {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 250;
+        }
+        #intro-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- SCREEN 1: WHO'S WATCHING --- */
+        #profile-screen {
+            display: none; /* Hidden until intro finishes */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            animation: fadeIn 1s ease;
+        }
+        #profile-screen h1 {
+            font-size: 2.5rem;
+            font-weight: 400;
+            margin-bottom: 40px;
+        }
+        .profiles-container {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .profile-card {
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .profile-card:hover {
+            transform: scale(1.05);
+        }
+        .profile-avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 3px solid transparent;
+            transition: border 0.3s ease;
+        }
+        .profile-card:hover .profile-avatar {
+            border-color: #fff;
+        }
+        .profile-name {
+            margin-top: 15px;
+            color: #808080;
+            font-size: 1.1rem;
+        }
+        .profile-card:hover .profile-name {
+            color: #fff;
+        }
+
+        /* --- SCREEN 2: MAIN BROWSE SCREEN --- */
+        #main-screen {
+            display: none;
+            animation: fadeIn 1s ease;
+        }
+        .hero {
+            position: relative;
+            height: 80vh;
+            background: url('hero-bg.jpg') no-repeat center center/cover;
+            display: flex;
+            align-items: center;
+            padding-left: 60px;
+        }
+        .hero-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to right, rgba(20,20,20,0.9) 20%, rgba(20,20,20,0.3) 60%, rgba(20,20,20,0) 100%),
+                        linear-gradient(to top, #141414 0%, rgba(20,20,20,0) 20%);
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 500px;
+        }
+        .match-score {
+            color: #46d369;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .hero-synopsis {
+            font-size: 1.2rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .btn {
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: opacity 0.2s;
+        }
+        .btn-play {
+            background-color: #fff;
+            color: #000;
+        }
+        .btn-play:hover { opacity: 0.8; }
+
+        /* Rows General */
+        .row {
+            padding: 40px 60px;
+            position: relative;
+            z-index: 2;
+        }
+        .row h2 {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+        }
+
+        /* --- RESPONSIVE MEMORY GRID --- */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        .memory-card {
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background-color: #1f1f1f;
+            border-radius: 6px;
+            overflow: hidden;
+            padding-bottom: 10px;
+        }
+        .memory-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.8);
+        }
+        .memory-card img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+        }
+        .memory-caption {
+            font-size: 0.95rem;
+            color: #ddd;
+            margin-top: 12px;
+            line-height: 1.4;
+            padding: 0 12px;
+            transition: color 0.3s ease;
+        }
+        .memory-card:hover .memory-caption {
+            color: #fff;
+        }
+
+        /* --- LIGHTBOX (IMAGE POPUP) --- */
+        #lightbox {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 500;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: fadeIn 0.3s ease;
+        }
+        #lightbox img {
+            max-width: 90%;
+            max-height: 80vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+        #lightbox-caption {
+            color: #fff;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            max-width: 80%;
+            text-align: center;
+        }
+        .close-lightbox {
+            position: absolute;
+            top: 30px; right: 40px;
+            color: #fff;
+            font-size: 3rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Standalone Posters (For Bloopers Row) */
+        .row-posters {
+            display: flex;
+            gap: 20px;
+            overflow-y: hidden;
+            overflow-x: auto;
+            padding: 15px 0;
+        }
+        .row-posters::-webkit-scrollbar { display: none; }
+        .poster {
+            flex: 0 0 auto;
+            width: 250px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 4px;
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+        .poster:hover {
+            transform: scale(1.08);
+        }
+
+        /* --- SCREEN 3: VIDEO PLAYER --- */
+        #video-screen {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 100;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* --- SCREEN 4: CREDITS --- */
+        #credits-screen {
+            display: none;
+            height: 100vh;
+            background: #000;
+            padding: 60px;
+            animation: fadeIn 1.5s ease;
+            color: #fff;
+        }
+        .credits-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 60px;
+            height: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .credits-img {
+            width: 350px;
+            height: 450px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+        .credits-text {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            font-size: 1.1rem;
+        }
+        .credit-block {
+            margin-bottom: 10px;
+        }
+        .role {
+            color: #808080;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .name {
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">NETFLIX</div>
+    </header>
+
+    <section id="quiz-screen">
+        <div class="quiz-card" id="quiz-box">
+            <div class="quiz-header">READY FOR YOUR SURPRISE? 🎁</div>
+            <p class="quiz-subtitle">Your memories are the key to this vault 🔒.</p>
+            
+            <div id="question-container">
+                <h3 id="question-text"></h3>
+                <div class="quiz-options" id="options-container">
+                    </div>
+            </div>
+            <div id="quiz-error" class="quiz-error"></div>
+        </div>
+    </section>
+
+    <section id="intro-screen">
+        <video id="netflix-intro-vid" playsinline>
+            <source src="intro.mp4" type="video/mp4">
+        </video>
+    </section>
+
+    <section id="profile-screen">
+        <h1>Who's Watching?</h1>
+        <div class="profiles-container">
+            <div class="profile-card" onclick="enterSite()">
+                <img src="profile1.jpg" alt="6 Months" class="profile-avatar" onerror="this.src='https://via.placeholder.com/150/E50914/fff?text=6+Months'">
+                <div class="profile-name">6 Months ❤️</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="main-screen">
+        <div class="hero">
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <div class="match-score">100% Match &bull; 6 Months Official</div>
+                <h1 class="hero-title">Life of Us</h1>
+                <p class="hero-synopsis">
+                    An exclusive 6-month binge-worthy romance featuring chaotic late-night calls, stolen hoodies, infinite laughter, and the best memories. Critics call it the greatest love story ever told.
+                </p>
+                <button class="btn btn-play" onclick="playVideo()">
+                    ▶ Play Surprise
+                </button>
+            </div>
+        </div>
+
+        <div class="row">
+            <h2>Trending Memories</h2>
+            <div class="memory-grid">
+                
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb1.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+1'">
+                    <div class="memory-caption">The day it all started, the first date!</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb2.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+2'">
+                    <div class="memory-caption">The first time you flirted(atleast tried😂).</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb3.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+3'">
+                    <div class="memory-caption">The first proper confession🥰.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb4.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+4'">
+                    <div class="memory-caption">The first kiss, still gives me butterflies!!🫠🫠.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb5.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+5'">
+                    <div class="memory-caption">My first attempt at surprising you(my first time giving flowers tbh🥰).</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb6.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+6'">
+                    <div class="memory-caption">The photobooth datee.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb7.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+7'">
+                    <div class="memory-caption">Finally stealing some moments just for us.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb8.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+8'">
+                    <div class="memory-caption">Your first gift to me🫠🫠.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb9.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+9'">
+                    <div class="memory-caption">Mr. Fresher and his Miss Gorgeous ✨.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb10.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+10'">
+                    <div class="memory-caption">Not me casually getting lost in your beauty.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb11.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+11'">
+                    <div class="memory-caption">My favorite Valentine’s gift, your love letter 💌.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb12.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+12'">
+                    <div class="memory-caption">The first trip with my favorite travel partner 🌍❤️.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb13.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+13'">
+                    <div class="memory-caption">Framing memories I never want to forget.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb14.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+14'">
+                    <div class="memory-caption">One with the third wheels🙄.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb15.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+15'">
+                    <div class="memory-caption">Our very first fest together.</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb16.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+16'">
+                    <div class="memory-caption">The SAC jump😂</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb17.jpeg" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+17'">
+                    <div class="memory-caption">Another memory stone added to the collection</div>
+                </div>
+
+                <div class="memory-card" onclick="openLightbox(this)">
+                    <img src="thumb18.png" onerror="this.src='https://via.placeholder.com/250x140/222/fff?text=Memory+17'">
+                    <div class="memory-caption">Happy 6 Months, Jannu! Here is to a lifetime to go. ❤️</div>
+                </div>
+
+            </div>
+        </div>
+
+        
+    </section>
+
+    <div id="lightbox" onclick="closeLightbox()">
+        <span class="close-lightbox">&times;</span>
+        <img id="lightbox-img" src="" alt="Popup Image">
+        <div id="lightbox-caption"></div>
+    </div>
+
+    <section id="video-screen">
+        <video id="montage-video" controls playsinline>
+            <source src="montage.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </section>
+
+    <section id="credits-screen">
+        <div class="credits-container">
+            <img src="credits-photo.jpeg" alt="Us" class="credits-img" onerror="this.src='https://via.placeholder.com/350x450/333/fff?text=Our+Best+Photo'">
+            <div class="credits-text">
+                <div class="credit-block">
+                    <div class="role">Created & Directed By</div>
+                    <div class="name">The Luckiest Boyfriend</div>
+                </div>
+                <div class="credit-block">
+                    <div class="role">Starring</div>
+                    <div class="name">The Most Gorgeous Girlfriend</div>
+                </div>
+                <div class="credit-block">
+                    <div class="role">Cinematography</div>
+                    <div class="name">Endless Screenshots & Selfies</div>
+                </div>
+                <div class="credit-block">
+                    <div class="role">Special Thanks To</div>
+                    <div class="name">6 Amazing Months Together</div>
+                </div>
+                <div class="credit-block" style="margin-top: 20px;">
+                    <div class="name" style="color: #E50914;">Happy 6-Month Anniversary! ❤️</div>
+                </div>
+                
+                <div style="margin-top: 25px;">
+                    <button class="btn btn-play" onclick="goBackToMain()" style="background-color: #222; color: #fff; border: 1px solid #444; font-size: 1rem; padding: 10px 20px;">
+                        ⬅ Back to Memories
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const quizData = [
+            {
+                question: "Security Question 1: Where was our first date place?",
+                options: ["Brick house", "Polar bear", "The Village", "TLC"],
+                answer: 1
+            },
+            {
+                question: "Security Question 2: Whats are fav thing to do together?",
+                options: ["Studying", "Chill outing", "Playing games", "Fighting"],
+                answer: 1
+            },
+            {
+                question: "Security Question 3: What do i like the most abt you?",
+                options: ["Your personality", "Your boobs", "Your Eyes", "all of the above"],
+                answer: 3
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+
+        // Directly executing the function inline without waiting for listeners
+        loadQuestion();
+
+        function loadQuestion() {
+            const currentQuestion = quizData[currentQuestionIndex];
+            document.getElementById('question-text').innerText = currentQuestion.question;
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            document.getElementById('quiz-error').innerText = '';
+
+            currentQuestion.options.forEach((optionText, index) => {
+                const button = document.createElement('button');
+                button.className = 'btn-option';
+                button.innerText = optionText;
+                button.onclick = function() { checkAnswer(index); };
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selectedIndex) {
+            const correctIndex = quizData[currentQuestionIndex].answer;
+            
+            if (selectedIndex === correctIndex) {
+                currentQuestionIndex++;
+                
+                if (currentQuestionIndex < quizData.length) {
+                    loadQuestion();
+                } else {
+                    document.getElementById('question-container').innerHTML = '<h2 style="color: #46d369;">🎉 Identity Verified! Unlocking Vault...</h2>';
+                    document.getElementById('quiz-error').innerText = '';
+                    
+                    setTimeout(() => {
+                        document.getElementById('quiz-screen').style.display = 'none';
+                        triggerIntro();
+                    }, 1200);
+                }
+            } else {
+                const quizBox = document.getElementById('quiz-box');
+                const errorBox = document.getElementById('quiz-error');
+                
+                errorBox.innerText = '❌ Incorrect! Access Denied. Try again.';
+                quizBox.classList.add('shake');
+                
+                setTimeout(() => {
+                    quizBox.classList.remove('shake');
+                }, 400);
+            }
+        }
+
+        function triggerIntro() {
+            const introScreen = document.getElementById('intro-screen');
+            const introVid = document.getElementById('netflix-intro-vid');
+            
+            introScreen.style.display = 'block';
+            introVid.play();
+
+            introVid.onended = function() {
+                introScreen.style.display = 'none';
+                document.getElementById('profile-screen').style.display = 'flex';
+            };
+        }
+
+        function enterSite() {
+            document.getElementById('profile-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+
+        function openLightbox(cardElement) {
+            const imgSrc = cardElement.querySelector('img').src;
+            const captionText = cardElement.querySelector('.memory-caption').innerText;
+            
+            document.getElementById('lightbox-img').src = imgSrc;
+            document.getElementById('lightbox-caption').innerText = captionText;
+            document.getElementById('lightbox').style.display = 'flex';
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').style.display = 'none';
+        }
+
+        function playVideo() {
+            document.getElementById('main-screen').style.display = 'none';
+            const videoScreen = document.getElementById('video-screen');
+            const video = document.getElementById('montage-video');
+            
+            videoScreen.style.display = 'block';
+            video.play();
+
+            video.onended = function() {
+                videoScreen.style.display = 'none';
+                document.getElementById('credits-screen').style.display = 'block';
+            };
+        }
+
+        // NEW: Function to reset from credits back to the memory grid layout
+        function goBackToMain() {
+            document.getElementById('credits-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'block';
+            window.scrollTo(0, 0); // Smoothly rolls viewport back to the top banner
+        }
+    </script>
+</body>
+</html>
